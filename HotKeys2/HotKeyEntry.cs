@@ -92,9 +92,12 @@ public abstract class HotKeyEntry : IDisposable
 #pragma warning disable CS0618 // Type or member is obsolete
         this.State = options.State;
 #pragma warning restore CS0618 // Type or member is obsolete
-        this.State._NotifyStateChanged = () => this._NotifyStateChanged?.Invoke(this);
+        this.State._NotifyStateChanged += this.OnStateChanged;
         this._ObjectRef = DotNetObjectReference.Create(this);
     }
+
+    // The state object is shared by the entries that were added with the same HotKeyOptions.
+    private void OnStateChanged() => this._NotifyStateChanged?.Invoke(this);
 
     protected abstract void InvokeCallbackAction();
 
@@ -172,7 +175,7 @@ public abstract class HotKeyEntry : IDisposable
     {
         if (this._Disposed) return;
         GC.SuppressFinalize(this);
-        this.State._NotifyStateChanged = null;
+        this.State._NotifyStateChanged -= this.OnStateChanged;
         this.Id = -1;
         this._ObjectRef.Dispose();
         this._Disposed = true;

@@ -8,7 +8,7 @@ public class HotKeyEntryState
     /// <summary>
     /// Notifies when the property values of this state object has changed.
     /// </summary>
-    internal Action? _NotifyStateChanged;
+    internal event Action? _NotifyStateChanged;
 
     private bool _Disabled = false;
 

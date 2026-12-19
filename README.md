@@ -294,6 +294,20 @@ hotKeyCtrlA.State.PreventDefault = true;
 hotKeyCtrlS.State.Disabled = false;
 ```
 
+If you pass the same `HotKeyOptions` object to more than one `Add()` call, those hotkeys share one state. The `State` properties of those entries are the same object. When you change `Disabled`, `PreventDefault`, or `StopPropagation` on the options object or on the `State` of one entry, all of those hotkeys change.
+
+```csharp
+var options = new HotKeyOptions();
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(Code.A, OnKeyDownA, options)
+  .Add(Code.B, OnKeyDownB, options);
+
+// This disables both the "A" hotkey and the "B" hotkey.
+options.Disabled = true;
+```
+
+The other properties, such as `Description` and `Exclude`, are copied when you call `Add()`. Changing them later has no effect.
+
 ### Removing hotkeys
 
 The `Remove()` method of the `HotKeysContext` object removes a hotkey entry. It finds the entry with the same rules as the `GetHotKey()` method. (See [Finding a hotkey](#finding-a-hotkey).)
