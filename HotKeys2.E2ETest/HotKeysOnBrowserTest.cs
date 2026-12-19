@@ -554,9 +554,9 @@ public class HotKeysOnBrowserTest
         var h1TextBefore = await h1.TextContentAsync();
         h1TextBefore.Is("Hello, world!");
 
-        // The hot key "u" should not available at this time.
-        await page.Keyboard.DownAsync("u");
-        await page.Keyboard.UpAsync("u");
+        // The hot key "v" was disposed, so it should not work.
+        await page.Keyboard.DownAsync("v");
+        await page.Keyboard.UpAsync("v");
         await Task.Delay(500);
         await page.WaitForAsync(async _ => (await h1.TextContentAsync()) == "Hello, world!");
     }
