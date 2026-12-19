@@ -15,11 +15,11 @@ internal static class JS
     public static Task<IJSObjectReference> ImportScriptAsync(this IJSRuntime jsRuntime, ILogger logger)
     {
         var cacheBustingQueryAsync = CacheBustingEnabled() ?
-            jsRuntime.GetValueAsync<bool>("navigator.onLine").AsTask().ContinueWith(static task => task.Result ? "?v=" + VersionInfo.VersionText : "") :
+            jsRuntime.GetValueAsync<bool>("navigator.onLine").AsTask().ContinueWith(static task => task.GetAwaiter().GetResult() ? "?v=" + VersionInfo.VersionText : "") :
             Task.FromResult("");
 
         return cacheBustingQueryAsync
-            .ContinueWith(task => jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Toolbelt.Blazor.HotKeys2/script.min.js" + task.Result).AsTask())
+            .ContinueWith(task => jsRuntime.InvokeAsync<IJSObjectReference>("import", "./_content/Toolbelt.Blazor.HotKeys2/script.min.js" + task.GetAwaiter().GetResult()).AsTask())
             .Unwrap();
     }
 #else
