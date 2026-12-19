@@ -69,10 +69,10 @@ const isExcludeTarget = (entry: HotkeyEntry, targetElement: HTMLElement, tagName
 
     const exclude = ignoreExcludeFlags ? Exclude.None : entry.exclude;
     if ((exclude & Exclude.InputText) !== 0) {
-        if (tagName === InputTageName && NonTextInputTypes.every(t => t !== type)) return true;
+        if (tagName === InputTageName && NonTextInputTypes.every(t => t !== type?.toLowerCase())) return true;
     }
     if ((exclude & Exclude.InputNonText) !== 0) {
-        if (tagName === InputTageName && NonTextInputTypes.some(t => t === type)) return true;
+        if (tagName === InputTageName && NonTextInputTypes.some(t => t === type?.toLowerCase())) return true;
     }
     if ((exclude & Exclude.TextArea) !== 0) {
         if (tagName === "TEXTAREA") return true;

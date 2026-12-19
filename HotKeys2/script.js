@@ -30,11 +30,11 @@ const startsWith = (str, prefix) => str.startsWith(prefix);
 const isExcludeTarget = (entry, targetElement, tagName, type, ignoreExcludeFlags) => {
     const exclude = ignoreExcludeFlags ? 0 : entry.exclude;
     if ((exclude & 1) !== 0) {
-        if (tagName === InputTageName && NonTextInputTypes.every(t => t !== type))
+        if (tagName === InputTageName && NonTextInputTypes.every(t => t !== (type === null || type === void 0 ? void 0 : type.toLowerCase())))
             return true;
     }
     if ((exclude & 2) !== 0) {
-        if (tagName === InputTageName && NonTextInputTypes.some(t => t === type))
+        if (tagName === InputTageName && NonTextInputTypes.some(t => t === (type === null || type === void 0 ? void 0 : type.toLowerCase())))
             return true;
     }
     if ((exclude & 4) !== 0) {
