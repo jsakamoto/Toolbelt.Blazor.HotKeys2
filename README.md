@@ -202,7 +202,7 @@ According to the above code, the `OnCtrlA` method will be invoked when the user 
 
 On the other hand, the `OnCtrlS` method will **not** be invoked when the user types the "Ctrl + S" key combination because the hotkey is initially disabled.
 
-These properties can be changed dynamically by retrieving the `HotKeyEntry` object after registration and updating its `PreventDefault` and `Disabled` properties.
+These properties can be changed dynamically by retrieving the `HotKeyEntry` object after registration and updating the `PreventDefault` and `Disabled` properties of its `State` property.
 
 
 ```csharp
@@ -211,10 +211,10 @@ var hotKeyCtrlA = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.A);
 var hotKeyCtrlS = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.S);
 
 // Update the PreventDefault property of the Ctrl+A hotkey to true.
-hotKeyCtrlA.PreventDefault = true;
+hotKeyCtrlA.State.PreventDefault = true;
 
 // Enable the hotkey by setting Disabled property of the Ctrl+S hotkey to false.
-hotKeyCtrlS.Disabled = false;
+hotKeyCtrlS.State.Disabled = false;
 ```
 
 ### How to remove hotkeys
