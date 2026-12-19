@@ -604,6 +604,31 @@ public class HotKeysOnBrowserTest
 
     [Test]
     [TestCaseSource(typeof(HotKeysOnBrowserTest), nameof(AllHostingModels))]
+    public async Task Ignore_Keys_During_IME_Composition_Test(HostingModel hostingModel)
+    {
+        var context = TestContext.Instance;
+        var host = await context.StartHostAsync(hostingModel);
+
+        // Navigate to the "Counter" page, which has the "U" hotkey to increment the counter.
+        var page = await context.GetPageAsync();
+        await page.GotoAndWaitForReadyAsync(host.GetUrl("/counter"));
+        var counterText = page.Locator("h1+p");
+        await page.AssertEqualsAsync(_ => counterText.TextContentAsync(), "Current count: 0");
+
+        // The "U" key during IME composition should be ignored.
+        await page.FireOnKeyDown(key: "u", code: "KeyU", keyCode: 229, isComposing: true);
+        // Safari reports the key that confirms IME composition with "isComposing" false, but "keyCode" 229.
+        await page.FireOnKeyDown(key: "u", code: "KeyU", keyCode: 229, isComposing: false);
+        await Task.Delay(500);
+        await page.AssertEqualsAsync(_ => counterText.TextContentAsync(), "Current count: 0");
+
+        // The "U" key without IME composition should work.
+        await page.FireOnKeyDown(key: "u", code: "KeyU", keyCode: 0x55);
+        await page.AssertEqualsAsync(_ => counterText.TextContentAsync(), "Current count: 1");
+    }
+
+    [Test]
+    [TestCaseSource(typeof(HotKeysOnBrowserTest), nameof(AllHostingModels))]
     public async Task Numpad_NumLock_Shift_Keys_Test(HostingModel hostingModel)
     {
         var context = TestContext.Instance;

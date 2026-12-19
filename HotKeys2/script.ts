@@ -93,6 +93,9 @@ const createKeydownHandler = (callback: KeyEventHandler) => {
     return (ev: KeyboardEvent) => {
         if (typeof (ev["altKey"]) === 'undefined') return;
 
+        // Keys typed during IME composition belong to the IME. Safari reports the confirming Enter with isComposing=false but keyCode 229.
+        if (ev.isComposing || ev.keyCode === 229) return;
+
         // Check if NumLock is active and adjust shiftKey accordingly for Numpad keys (Issue #32 (https://github.com/jsakamoto/Toolbelt.Blazor.HotKeys2/issues/32))
         const numLock = ev.getModifierState('NumLock');
         const shiftKey = (numLock && ev.code.match(/^Numpad([0-9]|Decimal)$/) && !ev.key.match(/^[0-9\.]$/)) ? true : ev.shiftKey;

@@ -78,13 +78,14 @@ public static class PlaywrightExtensions
         bool altKey = false,
         bool metaKey = false,
         bool? numLock = null,
+        bool isComposing = false,
         string selector = "body")
     {
         await page.EvaluateAsync("Toolbelt.Blazor.fireOnKeyDown", new
         {
             selector,
             numLock,
-            options = new { key, code, keyCode, shiftKey, ctrlKey, altKey, metaKey }
+            options = new { key, code, keyCode, shiftKey, ctrlKey, altKey, metaKey, isComposing }
         });
         await Task.Delay(100);
     }

@@ -217,6 +217,10 @@ hotKeyCtrlA.State.PreventDefault = true;
 hotKeyCtrlS.State.Disabled = false;
 ```
 
+### Hotkeys during IME composition
+
+While the user is composing text with an IME (Input Method Editor), for example to type Japanese or Chinese, no hotkey is invoked, and the `KeyDown` event of the `HotKeys` service is not raised either. So pressing the Enter key to confirm an IME conversion does not trigger the hotkey of the Enter key.
+
 ### How to remove hotkeys
 
 You can remove hotkkey entries by calling the `Remove()` method of the `HotKeysContext` object, like this.

@@ -52,6 +52,8 @@ const createKeydownHandler = (callback) => {
     return (ev) => {
         if (typeof (ev["altKey"]) === 'undefined')
             return;
+        if (ev.isComposing || ev.keyCode === 229)
+            return;
         const numLock = ev.getModifierState('NumLock');
         const shiftKey = (numLock && ev.code.match(/^Numpad([0-9]|Decimal)$/) && !ev.key.match(/^[0-9\.]$/)) ? true : ev.shiftKey;
         const modifiers = (shiftKey ? 1 : 0) +
