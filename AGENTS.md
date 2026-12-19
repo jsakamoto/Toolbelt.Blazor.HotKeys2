@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-The source of the `Toolbelt.Blazor.HotKeys2` NuGet package. It gives Blazor apps configuration-centric keyboard shortcuts. The library targets net8.0, net9.0, and net10.0. It must keep working on Blazor Server, Blazor WebAssembly, and .NET 8+ render modes that switch between them.
+The source of the `Toolbelt.Blazor.HotKeys2` NuGet package. It gives Blazor apps configuration-centric keyboard shortcuts. The library targets net8.0, net9.0, net10.0, and net11.0. It must keep working on Blazor Server, Blazor WebAssembly, and .NET 8+ render modes that switch between them.
 
 ## Commands
 
@@ -13,7 +13,7 @@ The source of the `Toolbelt.Blazor.HotKeys2` NuGet package. It gives Blazor apps
 dotnet build HotKeys2/Toolbelt.Blazor.HotKeys2.csproj
 dotnet build HotKeys2/Toolbelt.Blazor.HotKeys2.csproj -c Release
 
-# Unit tests (NUnit on Microsoft.Testing.Platform, all three TFMs)
+# Unit tests (NUnit on Microsoft.Testing.Platform, all four TFMs)
 dotnet test --project HotKeys2.Test/Toolbelt.Blazor.HotKeys2.Test.csproj
 
 # A single unit test on one TFM
@@ -29,7 +29,7 @@ CI (`.github/workflows/unit-tests.yml`) runs only the unit tests.
 The E2E tests do not use a project reference to the library.
 
 1. `SampleSite.StartAsync` copies `SampleSites/` into a temporary folder under the test's bin folder (so the root `nuget.config` still applies).
-2. It replaces `index.html` (Client) or `App.razor` (Server) with the `index.<tfm>.html` / `App.<tfm>.razor` variant, then runs `dotnet publish -c Release` and serves the result (`dotnet exec` for Server, the `dotnet-serve` local tool for WebAssembly).
+2. It replaces `index.html` (Client) or `App.razor` (Server) with the `index.<tfm>.html` / `App.<tfm>.razor` variant, then runs `dotnet publish -c Release` and serves the result (`dotnet exec` for Server, the `dotnet-serve` local tool for WebAssembly). On net11.0 the Client project uses `Microsoft.AspNetCore.Components.Gateway` instead of the DevServer, but that only matters for `dotnet run`.
 3. `SampleSites/Components/SampleSite.Components.csproj` references the `Toolbelt.Blazor.HotKeys2` package by version, because `Directory.Build.props` sets `BuildMode` to `no-test`. The root `nuget.config` adds `./_dist` as a package source.
 
 So to test a library change end to end, pack it into `_dist` with a Release build, and make the package version in `SampleSite.Components.csproj` match. NuGet's global packages folder caches a version once it is restored, so a repacked nupkg with an unchanged version number may not be picked up.
@@ -52,7 +52,7 @@ So to test a library change end to end, pack it into `_dist` with a Release buil
 
 ### JS file loading and cache busting
 
-`JS.ImportScriptAsync` imports `./_content/Toolbelt.Blazor.HotKeys2/script.min.js` and appends `?v=<version>` when the browser is online. The version comes from `VersionInfo.cs`, which `VersionInfo.targets` regenerates from `<Version>` in the csproj on every build. On net8/net9 it reads `navigator.onLine` through the `Toolbelt.Blazor.GetProperty.Script` package. On net10 it uses `IJSRuntime.GetValueAsync`.
+`JS.ImportScriptAsync` imports `./_content/Toolbelt.Blazor.HotKeys2/script.min.js` and appends `?v=<version>` when the browser is online. The version comes from `VersionInfo.cs`, which `VersionInfo.targets` regenerates from `<Version>` in the csproj on every build. On net8/net9 it reads `navigator.onLine` through the `Toolbelt.Blazor.GetProperty.Script` package. On net10 and later it uses `IJSRuntime.GetValueAsync`.
 
 Two runtime switches can turn behavior off.
 

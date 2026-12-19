@@ -16,7 +16,7 @@ jobs:
       - name: Setup .NET SDK
         uses: actions/setup-dotnet@v5
         with:
-          dotnet-version: 10.0.x
+          dotnet-version: 11.0.x
       - name: Install .NET WebAssembly Tools
         run: dotnet workload install wasm-tools
 
@@ -26,7 +26,7 @@ jobs:
 
       # Publish the site
       - name: Publish
-        run: dotnet publish SampleSites/Client/SampleSite.Client.csproj -o:public -p:GHPages=true -f:net10.0
+        run: dotnet publish SampleSites/Client/SampleSite.Client.csproj -o:public -p:GHPages=true -f:net11.0
 
       # Fix the Content Security Policy (CSP)
       - name: Fix CSP

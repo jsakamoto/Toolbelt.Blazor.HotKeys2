@@ -25,7 +25,7 @@ The hotkeys work in the whole page by default. You can also make them work only 
 
 ## Supported Blazor versions
 
-This library supports Blazor on .NET 8.0, 9.0, 10.0, or later. It works on Blazor Server, Blazor WebAssembly, and Blazor Web Apps with any interactive render mode.
+This library supports Blazor on .NET 8.0, 9.0, 10.0, 11.0, or later. It works on Blazor Server, Blazor WebAssembly, and Blazor Web Apps with any interactive render mode.
 
 ## Getting started
 

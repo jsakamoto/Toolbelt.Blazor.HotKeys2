@@ -8,15 +8,18 @@ public class HotKeysOnBrowserTest
         HostingModel.Wasm80,
         HostingModel.Wasm90,
         HostingModel.Wasm100,
+        HostingModel.Wasm110,
         HostingModel.Server80,
         HostingModel.Server90,
         HostingModel.Server100,
+        HostingModel.Server110,
     ];
 
     public static IEnumerable<HostingModel> WasmHostingModels { get; } = [
         HostingModel.Wasm80,
         HostingModel.Wasm90,
         HostingModel.Wasm100,
+        HostingModel.Wasm110,
     ];
 
     [Test]
