@@ -11,32 +11,33 @@ This is a class library that provides configuration-centric keyboard shortcuts f
 
 - [Live demo](https://jsakamoto.github.io/Toolbelt.Blazor.HotKeys2/)
 
-You can declare associations of keyboard shortcut and callback action, like this code:
+You declare pairs of a key combination and a callback method, like this.
 
 ```csharp
-// The method "OnSelectAll" will be invoked 
-//  when the user typed Ctrl+A key combination.
+// The "OnSelectAll" method will be invoked when the user types "Ctrl + A".
 _hotKeysContext = this.HotKeys.CreateContext()
   .Add(ModCode.Ctrl, Code.A, OnSelectAll)
   .Add(...)
   ...;
 ```
 
+The hotkeys work in the whole page by default. You can also make them work only in a specific element, such as "Ctrl + Enter" in a chat input box. (See [Hotkeys that work only in a specific element](#hotkeys-that-work-only-in-a-specific-element).)
+
 ## Supported Blazor versions
 
-This library suppots ASP.NET Core Blazor version 8.0, 9.0, 10.0 or later.
+This library supports Blazor on .NET 8.0, 9.0, 10.0, or later. It works on Blazor Server, Blazor WebAssembly, and Blazor Web Apps with any interactive render mode.
 
-## How to install and use?
+## Getting started
 
-### 1. Installation and Registration
-
-**Step.1** Install the library via NuGet package, like this.
+### 1. Install the package
 
 ```shell
 > dotnet add package Toolbelt.Blazor.HotKeys2
 ```
 
-**Step.2** Register "HotKeys" service into the DI container.
+### 2. Register the service
+
+Register the `HotKeys` service in the DI container.
 
 ```csharp
 // Program.cs
@@ -46,82 +47,13 @@ builder.Services.AddHotKeys2(); // 👈 2. Add this line
 ...
 ```
 
-### 2. Usage in your Blazor component (.razor)
+If your Blazor Web App uses the WebAssembly or Auto render mode, add these lines to the `Program.cs` of the client project too.
 
-**Step.1** Implement `IAsyncDisposable` interface to the component.
+### 3. Use hotkeys in your component
 
-```razor
-@implements IAsyncDisposable @* 👈 Add this at the top of the component.  *@
-...
-
-@code {
-  ...
-  public async ValueTask DisposeAsync() // 👈 Add "DisposeAsync" method.
-  {
-  }
-}
-```
-
-**Step.2** Open the `Toolbelt.Blazor.HotKeys2` namespace, and inject the `HotKeys` service into the component.
+The following is a complete component that uses a hotkey.
 
 ```razor
-@implements IAsyncDisposable
-@using Toolbelt.Blazor.HotKeys2 @* 👈 1. Add this *@
-@inject HotKeys HotKeys @* 2. 👈 Add this *@
-...
-```
-
-**Step.3** Invoke the `CreateContext()` method of the `HotKeys` service instance at the timing for the first time the component renders, such as the `OnAfterRender()` method, to create and activate hotkey entries. Please make sure to keep the `HotKeysContext` object, which is returned from the `CreateContext()` method, in the component field.
-
-Then, you can add the combination with key and action to the `HotKeysContext` object using the `Add()` method.
-
-```csharp
-@code {
-
-  private HotKeysContext? _hotKeysContext;
-
-  protected override void OnAfterRender(bool firstRender)
-  {
-    if (firstRender) {
-      _hotKeysContext = this.HotKeys.CreateContext()
-        .Add(ModCode.Ctrl|ModCode.Shift, Code.A, FooBar, new() { Description = "do foo bar." })
-        .Add(...)
-        ...;
-    }
-  }
-
-  private void FooBar() // 👈 This will be invoked when Ctrl+Shift+A typed.
-  {
-    ...
-  }
-}
-```
-
-> [!NOTE]  
-> You can also specify the async method to the callback action argument.
-
-> [!NOTE]  
-> The method of the callback action can take an argument which is `HotKeyEntryByCode` or `HotKeyEntryByKey` object.
-
-
-**Step.4** Dispose the `HotKeysContext` object when the component is disposing, in the `DisposeAsync()` method of the component.
-
-```csharp
-@code {
-  ...
-  public async ValueTask DisposeAsync()
-  {
-    // 👇 Add this
-    if (_hotKeysContext != null) {
-      await _hotKeysContext.DisposeAsync(); 
-    }
-  }
-}
-```
-
-The complete source code (.razor) of this component is bellow.
-
-```csharp
 @page "/"
 @implements IAsyncDisposable
 @using Toolbelt.Blazor.HotKeys2
@@ -133,91 +65,142 @@ The complete source code (.razor) of this component is bellow.
 
   protected override void OnAfterRender(bool firstRender)
   {
-    if (firstRender) {
+    if (firstRender)
+    {
       _hotKeysContext = this.HotKeys.CreateContext()
-        .Add(ModCode.Ctrl|ModCode.Shift, Code.A, FooBar, new() { Description = "do foo bar." });
+        .Add(ModCode.Ctrl | ModCode.Shift, Code.A, FooBar, new() { Description = "do foo bar." });
     }
   }
 
-  private void FooBar()
+  private void FooBar() // 👈 This will be invoked when the user types "Ctrl + Shift + A".
   {
     // Do something here.
   }
 
   public async ValueTask DisposeAsync()
   {
-    if (_hotKeysContext != null) {
-      await _hotKeysContext.DisposeAsync(); 
+    if (_hotKeysContext != null)
+    {
+      await _hotKeysContext.DisposeAsync();
     }
   }
 }
 ```
 
-### How to enable / disable hotkeys depending on which element has focus
+The code does the following things.
 
-You can specify enabling/disabling hotkeys depending on which kind of element has focus at the hotkeys registration via a combination of the `Exclude` flags in the property of the option object argument of the `HotKeysContext.Add()` method.
+1. **Inject the `HotKeys` service.** You can also put `@using Toolbelt.Blazor.HotKeys2` in your `_Imports.razor` file instead of each component.
+2. **Create a hotkeys context in the `OnAfterRender()` method.** The `CreateContext()` method returns a `HotKeysContext` object, and you add hotkeys to it with the `Add()` method. The `Add()` method returns the same context, so you can chain the calls. Call `CreateContext()` in the `OnAfterRender()` or `OnAfterRenderAsync()` method when `firstRender` is true. This library uses JavaScript to watch the keyboard, and JavaScript is not available during prerendering.
+3. **Dispose of the context when the component is disposed.** Keep the `HotKeysContext` object in a field, and call its `DisposeAsync()` method in the `DisposeAsync()` method of the component. If you forget this, the hotkeys keep working after the user leaves the page.
 
-The default value of the option object's `Exclude` flag property is the following combination.
+When the callback method belongs to the component, the component re-renders automatically after the method runs, like after a Blazor event handler.
+
+> [!NOTE]  
+> The callback method can be an async method, such as `async Task FooBarAsync()` or `async ValueTask FooBarAsync()`.
+
+> [!NOTE]  
+> The callback method can take the hotkey entry as an argument. It is a `HotKeyEntryByCode` object for a hotkey added with `Code`, and a `HotKeyEntryByKey` object for a hotkey added with `Key`.
+
+## Defining hotkeys
+
+### `Code` or `Key`
+
+There are two ways to specify the key of a hotkey. One is the `Code` class with the `ModCode` modifier flags, and the other is the `Key` class with the `ModKey` modifier flags.
+
+#### `Code` (the physical key)
+
+A hotkey added with the `Code` class is based on **the physical location of the key**.
+
+For example, a hotkey added by `Add(ModCode.Shift, Code.A, callback)` is invoked when the user presses the "Shift" key and the key printed "A" on its key top. It doesn't matter whether Caps Lock is on or off, and it doesn't matter which character is typed, "a" or "A".
+
+I recommend the `Code` class in the following cases.
+
+- The hotkeys use letter or number keys.
+- The hotkeys need to tell the left and right Shift, Control, Alt, or Meta keys apart.
+- The hotkeys use the Shift key.
+
+#### `Key` (the typed character)
+
+A hotkey added with the `Key` class is based on **the character** that the key press types.
+
+For example, a hotkey added by `Add(Key.Question, callback)` is invoked when the user presses any key combination that types the `?` character. This doesn't depend on the keyboard layout. On a US keyboard, the user types `?` with "Shift + /". But on a Czech keyboard, the user types it with "Shift + ,". So you should not add a hotkey for `?` with the `Code` class, like `Add(ModCode.Shift, Code.Slash, ...)`.
+
+Because of this, the `Key` class ignores the Shift key, and the `ModKey` flags have no `Shift` flag. The Shift key often changes the typed character itself, so including it would make the hotkeys depend on the keyboard layout again.
+
+I recommend the `Key` class in the following cases.
+
+- The hotkeys use symbols, such as `?`, `@`, and `#`.
+- The hotkeys don't care whether the Shift key is pressed or not.
+
+### Options of a hotkey
+
+The `Add()` method takes a `HotKeyOptions` object as the last argument. It has the following properties.
+
+| Property | Default value | Description |
+| --- | --- | --- |
+| `Description` | `""` | The description of the hotkey. You can use it to show a list of the hotkeys to the user. (See [Showing a list of the hotkeys](#showing-a-list-of-the-hotkeys).) |
+| `Exclude` | `Exclude.Default` | The kinds of elements in which the hotkey doesn't work. (See [Disabling hotkeys depending on the focused element](#disabling-hotkeys-depending-on-the-focused-element).) |
+| `ExcludeSelector` | `""` | A CSS selector of the elements in which the hotkey doesn't work. |
+| `PreventDefault` | `true` | Prevents the default action of the browser for the key when the hotkey is invoked. |
+| `Disabled` | `false` | Disables the hotkey. |
+| `StopPropagation` | `false` | Stops the propagation of the keyboard event when the hotkey is invoked. (See [Hotkeys that work only in a specific element](#hotkeys-that-work-only-in-a-specific-element).) |
+
+```csharp
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(ModCode.Ctrl, Code.A, OnCtrlA, new() { Description = "Select all.", PreventDefault = false })
+  .Add(ModCode.Ctrl, Code.S, OnCtrlS, new() { Disabled = true });
+```
+
+In the above code, the `OnCtrlA` method is invoked when the user types "Ctrl + A", but the browser also does its default action for "Ctrl + A". On the other hand, the `OnCtrlS` method is not invoked when the user types "Ctrl + S", because the hotkey is disabled at first. You can change `PreventDefault`, `Disabled`, and `StopPropagation` later. (See [Changing the state of a hotkey later](#changing-the-state-of-a-hotkey-later).)
+
+The `Add()` method also has a shorter form that takes the description and the exclude flags as optional arguments.
+
+```csharp
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(ModCode.Ctrl, Code.A, OnCtrlA, "Select all.", Exclude.InputNonText | Exclude.TextArea);
+```
+
+### Disabling hotkeys depending on the focused element
+
+The `Exclude` property is a combination of the following flags. The hotkey doesn't work while an element of the specified kinds has focus.
+
+| Flag | Elements |
+| --- | --- |
+| `Exclude.InputText` | `<input>` elements for text, such as `type="text"`, `type="password"`, and `type="email"` |
+| `Exclude.InputNonText` | `<input>` elements not for text, such as `type="button"`, `type="checkbox"`, and `type="radio"` |
+| `Exclude.TextArea` | `<textarea>` elements |
+| `Exclude.ContentEditable` | Elements with the `contenteditable` attribute |
+| `Exclude.None` | None |
+
+The default value is `Exclude.Default`, which is the same as the following combination.
 
 ```csharp
 Exclude.InputText | Exclude.InputNonText | Exclude.TextArea
 ```
 
-This means hotkeys are disabled when the focus is in `<input>` (with any `type`) or `<textarea>` elements by default.
+This means that hotkeys don't work in `<input>` (of any type) and `<textarea>` elements by default. This prevents hotkeys from stealing the keys that the user types into a form.
 
-If you want to enable hotkeys even when an `<input type="text"/>` has focus, you can implement it as below.
+If you want a hotkey to work even in `<input type="text">` elements, remove the `Exclude.InputText` flag like this.
 
 ```csharp
-... this.HotKeys.CreateContext()
-  .Add(Code.A, OnKeyDownA, new() { 
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(Code.A, OnKeyDownA, new() {
     // 👇 Specify the "Exclude" property of the options.
     Exclude = Exclude.InputNonText | Exclude.TextArea })
   ...
 ```
 
-You can also specify the elements that are disabled hotkeys by CSS query selector string via the `ExcludeSelector` property of the options object.
+You can also specify the elements in which the hotkey doesn't work with a CSS selector, by the `ExcludeSelector` property. The selector is matched against the focused element itself, so add ` *` to match the elements inside an area.
 
 ```csharp
-... this.HotKeys.CreateContext()
-  .Add(Code.A, OnKeyDownA, new() { 
-    // 👇 Specify the CSS query selector to the "ExcludeSelector" property of the options.
-    ExcludeSelector = ".disabled-hotkeys-area" })
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(Code.A, OnKeyDownA, new() {
+    // 👇 Specify the CSS selector to the "ExcludeSelector" property of the options.
+    ExcludeSelector = ".disabled-hotkeys-area *" })
   ...
 ```
 
-And you can specify the `Exclude.ContentEditable` to register the unavailable hotkey when any "contenteditable" applied elements have focus.
-
-### `PreventDefault` and `Disabled` properties of the option object
-
-You can also specify the `PreventDefault` and `Disabled` properties of the option object argument of the `HotKeysContext.Add()` method.
-
-```csharp
-// 👇 Specify the "PreventDefault" and "Disabled" properties of the options.
-_hotKeysContext = this.HotKeys.CreateContext()
-  .Add(ModCode.Ctrl, Code.A, OnCtrlA, new() { PreventDefault = false })
-  .Add(ModCode.Ctrl, Code.S, OnCtrlS, new() { Disabled = true });
-```
-
-According to the above code, the `OnCtrlA` method will be invoked when the user types the "Ctrl + A" key combination, but the default browser action for that key combination will **not** be prevented.
-
-On the other hand, the `OnCtrlS` method will **not** be invoked when the user types the "Ctrl + S" key combination because the hotkey is initially disabled.
-
-These properties can be changed dynamically by retrieving the `HotKeyEntry` object after registration and updating the `PreventDefault` and `Disabled` properties of its `State` property.
-
-
-```csharp
-// Retrieve the HotKeyEntry objects you need after the registration.
-var hotKeyCtrlA = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.A);
-var hotKeyCtrlS = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.S);
-
-// Update the PreventDefault property of the Ctrl+A hotkey to true.
-hotKeyCtrlA.State.PreventDefault = true;
-
-// Enable the hotkey by setting Disabled property of the Ctrl+S hotkey to false.
-hotKeyCtrlS.State.Disabled = false;
-```
-
-### How to make hotkeys work only in a specific element
+### Hotkeys that work only in a specific element
 
 If you pass an `ElementReference` to the `CreateContext()` method, the hotkeys of that context work only when the keyboard event happens in that element or its descendant elements. This is useful for keyboard shortcuts of a specific element, such as sending a message with "Ctrl + Enter" in a chat input box.
 
@@ -244,130 +227,171 @@ If you pass an `ElementReference` to the `CreateContext()` method, the hotkeys o
 
 Please keep the following points in mind.
 
-- An `ElementReference` is available only after the element has been rendered. So call the `CreateContext()` method in the `OnAfterRender()` or `OnAfterRenderAsync()` method. If you pass an `ElementReference` that is not captured yet, the method throws an `ArgumentException`.
-- The `Exclude` flags of the options are not applied to the element you passed. That is why the code above works in the `<textarea>` element, even though the default `Exclude` flags include `Exclude.TextArea`. The `Exclude` flags are still applied to its descendant elements. The `ExcludeSelector` is applied to all elements, including the element you passed.
+- An `ElementReference` is available only after the element has been rendered. This is one more reason to call the `CreateContext()` method in the `OnAfterRender()` method. If you pass an `ElementReference` that is not captured yet, the method throws an `ArgumentException`.
+- The `Exclude` flags are not applied to the element you passed. That is why the code above works in the `<textarea>` element, even though the default `Exclude` flags include `Exclude.TextArea`. The `Exclude` flags are still applied to its descendant elements. The `ExcludeSelector` is applied to all elements, including the element you passed.
 - If Blazor re-creates the element, for example because of an `@if` block or the `@key` directive, the context keeps watching the old element. In that case, dispose of the context and create a new one.
-- After the hotkey is triggered, the keyboard event still bubbles up to the document. So the hotkeys of the other contexts, which are created by `CreateContext()` without arguments, may also be triggered. To prevent this, set the `StopPropagation` property of the options to `true`.
+- After the hotkey is invoked, the keyboard event still bubbles up to the document. So the hotkeys of the other contexts, which are created by `CreateContext()` without arguments, may also be invoked. To prevent this, set the `StopPropagation` property of the options to `true`.
 
 ```csharp
 _hotKeysContext = this.HotKeys.CreateContext(_messageInput)
-  // 👇 Stop the propagation of the keyboard event when this hotkey is triggered.
+  // 👇 Stop the propagation of the keyboard event when this hotkey is invoked.
   .Add(ModCode.Ctrl, Code.Enter, SendMessage, new() { StopPropagation = true });
 ```
 
-The `StopPropagation` property stops the propagation of the keyboard event only when the hotkey is triggered. Note that it also stops the `@onkeydown` event handlers of Blazor for that key, because Blazor receives those events on the document. Like the `PreventDefault` property, you can change it later through the `State` property of the `HotKeyEntry` object.
+The `StopPropagation` property stops the propagation of the keyboard event only when the hotkey is invoked. Note that it also stops the `@onkeydown` event handlers of Blazor for that key, because Blazor receives those events on the document.
 
 ### Hotkeys during IME composition
 
-While the user is composing text with an IME (Input Method Editor), for example to type Japanese or Chinese, no hotkey is invoked, and the `KeyDown` event of the `HotKeys` service is not raised either. So pressing the Enter key to confirm an IME conversion does not trigger the hotkey of the Enter key.
+While the user is composing text with an IME (Input Method Editor), for example to type Japanese or Chinese, no hotkey is invoked. So pressing the Enter key to confirm an IME conversion does not invoke the hotkey of the Enter key.
 
-### How to remove hotkeys
+## Working with the added hotkeys
 
-You can remove hotkkey entries by calling the `Remove()` method of the `HotKeysContext` object, like this.
+### Finding a hotkey
+
+The `GetHotKey()` method of the `HotKeysContext` object returns the hotkey entry that you added.
+
+```csharp
+var hotKeyCtrlA = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.A);
+```
+
+The `GetHotKey()` method and the `Remove()` method (described later) find a hotkey entry with the following rules.
+
+1. They look for the entries whose key (or code) and modifiers match.
+2. If no entry matches, they throw a `KeyNotFoundException`.
+3. If two or more entries match, they narrow them down by the `exclude` and `excludeSelector` arguments, and then by the `description` argument. If you omit these arguments, their default values are used for this.
+4. If they still can't find a single entry, they throw an `ArgumentException`.
+
+So you don't need to pass the same options that you used in the `Add()` method, as long as the key and modifiers find a single entry.
+
+```csharp
+_hotKeysContext = this.HotKeys.CreateContext()
+  .Add(Code.A, OnKeyDownAForTextArea, exclude: Exclude.InputNonText | Exclude.InputText)
+  .Add(Code.A, OnKeyDownAForInputText, exclude: Exclude.InputNonText | Exclude.TextArea)
+  .Add(Code.B, OnKeyDownB, exclude: Exclude.None);
+
+// This finds the "B" hotkey, even though the "exclude" argument is different.
+var hotKeyB = _hotKeysContext.GetHotKey(Code.B);
+
+// This throws an ArgumentException, because two entries match "A".
+var hotKeyA = _hotKeysContext.GetHotKey(Code.A);
+
+// This finds the second "A" hotkey.
+var hotKeyA2 = _hotKeysContext.GetHotKey(Code.A, exclude: Exclude.InputNonText | Exclude.TextArea);
+```
+
+### Changing the state of a hotkey later
+
+The `State` property of a hotkey entry has the `PreventDefault`, `Disabled`, and `StopPropagation` properties. When you change them, the change takes effect immediately.
+
+```csharp
+var hotKeyCtrlA = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.A);
+var hotKeyCtrlS = _hotKeysContext.GetHotKey(ModCode.Ctrl, Code.S);
+
+// Prevent the default action of the browser for "Ctrl + A" from now on.
+hotKeyCtrlA.State.PreventDefault = true;
+
+// Enable the "Ctrl + S" hotkey.
+hotKeyCtrlS.State.Disabled = false;
+```
+
+### Removing hotkeys
+
+The `Remove()` method of the `HotKeysContext` object removes a hotkey entry. It finds the entry with the same rules as the `GetHotKey()` method. (See [Finding a hotkey](#finding-a-hotkey).)
 
 ```csharp
 _hotKeysContext.Remove(ModCode.Ctrl, Code.A);
 ```
 
-Please remember that the `Remove` method will remove a hotkey entry identified by the `key`, `code`, and `modifiers` parameters even if other parameters are unmatched by the registered hotkey entry as long as it can identify a single hotkey entry.
+The `Remove()` method also has an overload that takes a filter function. It removes all the hotkey entries that the filter function returns.
 
 ```csharp
-... 
-  _hotKeysContext = this.HotKeys.CreateContext()
-    .Add(Code.A, OnKeyDownA, exclude: Exclude.InputNonText | Exclude.TextArea);
-...
-// The following code will remove the hotkey entry registered by the above code
-// even though the "exclude" option is different.
-_hotKeysContext.Remove(Code.A);
-```
-
-If the parameters for the `Remove` method can not determine a single hotkey entry, the `ArgumentException` exception will be thrown.
-
-
-```csharp
-... 
-_hotKeysContext = this.HotKeys.CreateContext()
-  .Add(Code.A, OnKeyDownAForTextArea, exclude: Exclude.InputNonText | Exclude.InputText)
-  .Add(Code.A, OnKeyDownAForInputText, exclude: Exclude.InputNonText | Exclude.TextArea);
-...
-// The following code will throw an ArgumentException exception
-// because the "Remove" method can not determine a single hotkey entry.
-_hotKeysContext.Remove(Code.A);
-...
-// The following code will successfully remove the hotkey entry in the second one.
-_hotKeysContext.Remove(Code.A, exclude: Exclude.InputNonText | Exclude.TextArea);
-```
-
-If the `key`, `code`, and `modifires` parameters cannot find any hotkey entry, the `Remove`  method will return without exception.
-
-The `HotKeysContext` also provides another `Remove` method overload version that accepts a filter function as an argument to determine which hotkey entries to remove. This method will remove all hotkey entries in which the filter function returns.
-
-```csharp
-// The following code will remove all hotkey entries registered by the "Code. A",
-// regardless of what modifiers, exclude options, etc.
+// This removes all the hotkey entries for "Code.A",
+// regardless of the modifiers, the exclude options, and so on.
 _hotKeysContext.Remove(entries =>
 {
   return entries.Where(e => e is HotKeyEntryByCode codeEntry && codeEntry.Code == Code.A);
 });
 ```
 
-## `Code` vs. `Key` - which way should I use to?
+### Showing a list of the hotkeys
 
-There are two ways to register hotkeys in the `HotKeysContext`.
+This library doesn't provide a "cheat sheet" UI, unlike ["angular-hotkeys"](https://github.com/chieffancypants/angular-hotkeys). Instead, the `HotKeyEntries` property of the `HotKeysContext` object gives you all the hotkey entries, so you can build your own UI.
 
-One of them is registration by the `Code` class, and another one is registration by the `Key` class.
+The `ToString()` method of a hotkey entry returns its key combination and description.
 
-### `Code`
+```razor
+<ul>
+    @foreach (var entry in _hotKeysContext.HotKeyEntries)
+    {
+        <li>@entry</li>
+    }
+</ul>
+```
 
-Hotkeys registration by the `Code` class is based on **the physical location of keys**.
+The rendering result is like this.
 
-For example, if you register a hotkey by `Add(ModCodes.Shift, Code.A, callback)`, the `callback` will be invoked when a user presses the "Shift" and the "A" keys. In this case, that hotkey doesn't depend on the Caps Lock key condition. Regardless of whether the Caps Lock key is on or off, the `callback` will be invoked whenever a user press the "Shift + A". This means the hotkey registered by the `Code` class works based on the location of the pressed key. It is no matter what character will be inputted, both "a" lower case and "A" upper case, as long as the key printed "A" on its key top is pressed.
+```
+- Shift + Ctrl + A: do foo bar.
+- ...
+```
 
-I recommend using the `Code` class for hotkeys registration in the following cases.
+You can also use `entry.ToString("{0}")` to get only the key combination, and `entry.ToString("{1}")` to get only the description.
 
-- The hotkeys are based on alphabetical or numerical keytops.
-- The hotkeys are based on the difference of left or right of the Shift, Control, Alt, and Meta keys.
-- The hotkeys are based on a combination with the Shift key.
+## Handling all key presses with the `KeyDown` event
 
-### `Key`
+If you want to handle every key press instead of specific hotkeys, subscribe to the `KeyDown` event of the `HotKeys` service. It is raised for every key press in the page, except during IME composition.
 
-Hotkeys registration by the `Key` class is based on **the character** inputted by key pressing.
+```csharp
+protected override void OnAfterRender(bool firstRender)
+{
+  if (firstRender) this.HotKeys.KeyDown += this.HotKeys_KeyDown;
+}
 
-For example, if you register a hotkey by `Add(Key.Question, callback)`, the `callback` will be invoked when a user presses a key combination that will input the `?` character. In this case, that hotkey doesn't depend on the physical layout of the keys. Generally, the `?` character will be inputted by pressing the "Shift+/" on a US layout keyboard. But, on a Czech Republic layout keyboard, the `?` character will be inputted by pressing the "Shift+,". Therefore, you should not register the hotkey for the `?` by the `Code` class based on physical key locations, like `Add(ModCodes.Shift, Code.Slash, ...)`. 
+private void HotKeys_KeyDown(object? sender, HotKeyDownEventArgs e)
+{
+  // "e.Code" and "e.Key" are the "code" and "key" properties of the keyboard event.
+  if (e.Modifiers == ModCode.Ctrl && e.Code == "KeyS")
+  {
+    // Do something here.
+  }
+}
 
-In addition,  the combination with the Shift key can not use on the registration hotkeys by the `Key` class. This is a limitation for the hotkeys to be independent on physical keyboard layout.
+public async ValueTask DisposeAsync()
+{
+  // 👇 Don't forget to unsubscribe.
+  this.HotKeys.KeyDown -= this.HotKeys_KeyDown;
+}
+```
 
-I recommend using the `Key` class for hotkeys registration in the following cases.
+The component doesn't re-render automatically after the event handler. Call `StateHasChanged()` if you change the UI.
 
-- The hotkeys are based on symbols, such as `?`, `@`, `#`, etc.
-- The hotkeys don't mind whether the Shift key is pressed or not.
+You can set `e.PreventDefault` to `true` to prevent the default action of the browser, but only on Blazor WebAssembly. On Blazor Server, it throws an `InvalidOperationException`, because the event reaches the server after the browser has finished handling the key. (The `PreventDefault` option of a hotkey works on both, because it is decided in the browser.)
 
 ## JavaScript file cache busting
 
-This library includes and uses a JavaScript file to handle keyboard events. 
-When you update this library to a newer version, the browser may use the cached previous version of the JavaScript file, leading to unexpected behavior. To prevent this issue, the library appends a version query string to the JavaScript file URL when loading it.
+This library loads a JavaScript file to handle keyboard events. When you update this library to a newer version, the browser may still use the old JavaScript file in its cache, and this can cause unexpected behavior. To prevent this, the library appends a version query string to the URL of the JavaScript file.
 
 ### .NET 8 and 9
 
-A version query string will always be appended to the HotKeys2 JavaScript file URL regardless of the Blazor hosting model you are using.
+The version query string is always appended, regardless of the hosting model.
 
 ### .NET 10 or later
 
-By default, a version query string will be appended to the JavaScript file URL that HotKeys2 loads. If you want to disable appending a version query string to the JavaScript file URL that HotKeys2 loads, you can do so by setting the `TOOLBELT_BLAZOR_HOTKEYS_JSCACHEBUSTING` environment variable to `0`.
+The version query string is appended by default. To stop it, set the `TOOLBELT_BLAZOR_HOTKEYS_JSCACHEBUSTING` environment variable to `0`.
 
 ```csharp
 // Program.cs
 ...
 using Toolbelt.Blazor.Extensions.DependencyInjection;
 
-// 👇 Add this line to disable appending a version query string for the HotKeys2 JavaScript file.
+// 👇 Add this line to stop appending the version query string to the HotKeys2 JavaScript file URL.
 Environment.SetEnvironmentVariable("TOOLBELT_BLAZOR_HOTKEYS_JSCACHEBUSTING", "0");
 
 var builder = WebApplication.CreateBuilder(args);
 ...
 ```
 
-**However,** when you publish a .NET 10 Blazor WebAssembly app, a version query string will always be appended to the JavaScript file URL that HotKeys2 loads regardless of the `TOOLBELT_BLAZOR_HOTKEYS_JSCACHEBUSTING` environment variable setting. The reason is that published Blazor WebAssembly standalone apps don't include import map entries for JavaScript files from NuGet packages. If you want to avoid appending a version query string to the JavaScript file URL in published Blazor WebAssembly apps, you need to set the `ToolbeltBlazorHotKeys2JavaScriptCachebusting` MSBuild property to `false` in the project file of the Blazor WebAssembly app, like this:
+**However,** in a published Blazor WebAssembly app, the version query string is always appended, regardless of this environment variable. To stop it there, set the `ToolbeltBlazorHotKeys2JavaScriptCacheBusting` MSBuild property to `false` in the project file of the Blazor WebAssembly app.
 
 ```xml
 <PropertyGroup>
@@ -375,37 +399,13 @@ var builder = WebApplication.CreateBuilder(args);
 </PropertyGroup>
 ```
 
-### Why do we append a version query string to the JavaScript file URL regardless of whether the import map is available or not?
+### Why is the version query string appended by default?
 
-We know that .NET 9 or later allows us to use import maps to import JavaScript files with a fingerprint in their file names. Therefore, in .NET 10 or later Blazor apps, you may want to avoid appending a version query string to the JavaScript file URL that HotKeys2 loads.
+.NET 9 or later can import JavaScript files with a fingerprint in their file names through import maps. So in .NET 10 or later Blazor apps, you may think that the version query string is not needed.
 
-However, we recommend keeping the default behavior of appending a version query string to the JavaScript file URL. The reason is that published Blazor WebAssembly standalone apps don't include import map entries for JavaScript files from NuGet packages. This inconsistent behavior between development and production environments and hosting models may lead to unexpected issues that are hard to diagnose, particularly in AutoRender mode apps.
+However, I recommend keeping the default behavior. Published Blazor WebAssembly standalone apps don't include import map entries for JavaScript files from NuGet packages. So without the version query string, the behavior would be different between development and production, and between hosting models. This can cause problems that are hard to find, especially in apps that use the Auto render mode.
 
-## Limitations
-
-### No "Cheat Sheet"
-
-Unlike ["angular-hotkeys"](https://github.com/chieffancypants/angular-hotkeys), this library doesn't provide "cheat sheet" feature, at this time.
-
-Instead, the `HotKeysContext` object provides `HotKeyEntries` property, so you can implement your own "Cheat Sheet" UI, like this code:
-
-```razor
-<ul>
-    @foreach (var key in _hotKeysContext.HotKeyEntries)
-    {
-        <li>@key</li>
-    }
-</ul>
-```
-
-The rendering result:
-
-```
-- Shift+Ctrl+A: do foo bar.
-- ...
-```
-
-## Release Note
+## Release notes
 
 [Release notes](https://github.com/jsakamoto/Toolbelt.Blazor.HotKeys2/blob/master/RELEASE-NOTES.txt)
 
