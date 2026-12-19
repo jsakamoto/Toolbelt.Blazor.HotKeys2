@@ -31,4 +31,15 @@ public class HotKeyEntryState
         get => this._PreventDefault;
         set { if (this._PreventDefault != value) { this._PreventDefault = value; this._NotifyStateChanged?.Invoke(); } }
     }
+
+    private bool _StopPropagation = false;
+
+    /// <summary>
+    /// Controls if the keyboard event should stop propagating to the parent elements when this hot key is triggered. The default value is false.
+    /// </summary>
+    public virtual bool StopPropagation
+    {
+        get => this._StopPropagation;
+        set { if (this._StopPropagation != value) { this._StopPropagation = value; this._NotifyStateChanged?.Invoke(); } }
+    }
 }

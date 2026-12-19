@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
 using Microsoft.JSInterop;
 using Toolbelt.Blazor.HotKeys2.Extensions;
@@ -94,6 +95,18 @@ public class HotKeys : IAsyncDisposable
     public HotKeysContext CreateContext()
     {
         return new HotKeysContext(this._JSRuntime, this._Logger);
+    }
+
+    /// <summary>
+    /// Create hotkey entries context that works only for the keyboard events in the specified element, and activate it.
+    /// </summary>
+    /// <param name="element">The element that the hotkeys work in. The hotkeys also work in its descendant elements. It must be captured by @ref before this method is called, so call this method after the first rendering, such as in OnAfterRender.</param>
+    /// <returns></returns>
+    /// <exception cref="ArgumentException">The <paramref name="element"/> is not captured yet.</exception>
+    public HotKeysContext CreateContext(ElementReference element)
+    {
+        if (string.IsNullOrEmpty(element.Id)) throw new ArgumentException("The element reference is not captured yet. Call this method after the element has been rendered, such as in OnAfterRender.", nameof(element));
+        return new HotKeysContext(this._JSRuntime, this._Logger, element);
     }
 
     /// <summary>

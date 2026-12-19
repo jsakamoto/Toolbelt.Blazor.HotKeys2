@@ -604,6 +604,41 @@ public class HotKeysOnBrowserTest
 
     [Test]
     [TestCaseSource(typeof(HotKeysOnBrowserTest), nameof(AllHostingModels))]
+    public async Task ElementScope_Test(HostingModel hostingModel)
+    {
+        var context = TestContext.Instance;
+        var host = await context.StartHostAsync(hostingModel);
+
+        // Navigate to the "Test Element Scope" page.
+        var page = await context.GetPageAsync();
+        await page.GotoAndWaitForReadyAsync(host.GetUrl("/test/element-scope"));
+        var messageInput = page.Locator("#message-input");
+        var sentMessages = page.Locator("#sent-messages > div");
+        var count = page.Locator("#count");
+
+        // Ctrl+Enter in the scope element (a textarea) works, even though the default Exclude flags include TextArea.
+        await messageInput.FillAsync("Hello");
+        await messageInput.PressAsync("Control+Enter");
+        await page.AssertEqualsAsync(async _ => string.Join(",", await sentMessages.AllTextContentsAsync()), "Hello");
+
+        // Ctrl+Enter outside the scope element doesn't work.
+        await page.Locator("#other-input").PressAsync("Control+Enter");
+        await Task.Delay(500);
+        await page.AssertEqualsAsync(_ => sentMessages.CountAsync(), 1);
+
+        // The "T" hotkey with StopPropagation works, and the global hotkey "T" (go to the "Test by Key Name" page) doesn't work.
+        await messageInput.PressAsync("t");
+        await page.AssertEqualsAsync(_ => count.TextContentAsync(), "1");
+        await Task.Delay(500);
+        await page.AssertUrlIsAsync(host.GetUrl("/test/element-scope"));
+
+        // The "S" hotkey has no StopPropagation, so the global hotkey "S" (go to the "Save Text" page) also works.
+        await messageInput.PressAsync("s");
+        await page.AssertUrlIsAsync(host.GetUrl("/save-text"));
+    }
+
+    [Test]
+    [TestCaseSource(typeof(HotKeysOnBrowserTest), nameof(AllHostingModels))]
     public async Task Ignore_Keys_During_IME_Composition_Test(HostingModel hostingModel)
     {
         var context = TestContext.Instance;

@@ -1,0 +1,67 @@
+@page "/test/element-scope"
+@implements IAsyncDisposable
+@inject HotKeys HotKeys
+
+<h1>Test - Element Scope</h1>
+
+<div class="alert alert-secondary mt-4">
+    <div>The following hotkeys work only in the text area.</div>
+    <div><span class="key">Ctrl</span>+<span class="key">Enter</span> ... Send the message.</div>
+    <div><span class="key">T</span> ... Count up, and stop propagation. (The global hotkey "T" doesn't work.)</div>
+    <div><span class="key">S</span> ... Count up. (The global hotkey "S" also works.)</div>
+</div>
+
+<textarea id="message-input" class="form-control" @ref="_messageInput" @bind="_message" @bind:event="oninput"></textarea>
+
+<input id="other-input" type="text" class="form-control mt-2" placeholder="Ctrl+Enter doesn't send the message in this field." />
+
+<div class="mt-2">Count: <span id="count">@_count</span></div>
+
+<fieldset class="mt-2">
+    <legend>Sent messages</legend>
+    <div id="sent-messages">
+        @foreach (var message in _sentMessages)
+        {
+            <div>@message</div>
+        }
+    </div>
+</fieldset>
+
+@code {
+    private ElementReference _messageInput;
+
+    private string _message = "";
+
+    private readonly List<string> _sentMessages = [];
+
+    private int _count = 0;
+
+    private HotKeysContext? _hotKeysContext;
+
+    protected override void OnAfterRender(bool firstRender)
+    {
+        if (firstRender)
+        {
+            this._hotKeysContext = this.HotKeys.CreateContext(this._messageInput)
+                .Add(ModCode.Ctrl, Code.Enter, this.SendMessage)
+                .Add(Code.T, this.CountUp, new() { StopPropagation = true })
+                .Add(Code.S, this.CountUp);
+        }
+    }
+
+    private void SendMessage()
+    {
+        this._sentMessages.Add(this._message);
+        this._message = "";
+    }
+
+    private void CountUp()
+    {
+        this._count++;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (this._hotKeysContext is not null) await this._hotKeysContext.DisposeAsync();
+    }
+}

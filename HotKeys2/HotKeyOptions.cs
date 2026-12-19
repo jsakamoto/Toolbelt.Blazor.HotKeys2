@@ -40,7 +40,18 @@ public class HotKeyOptions
 #pragma warning restore CS0618 // Type or member is obsolete
     }
 
+    /// <summary>
+    /// Controls if the keyboard event should stop propagating to the parent elements when this hot key is triggered. The default value is false.
+    /// </summary>
+    public bool StopPropagation
+    {
+#pragma warning disable CS0618 // Type or member is obsolete
+        get => this.State.StopPropagation;
+        set => this.State.StopPropagation = value;
+#pragma warning restore CS0618 // Type or member is obsolete
+    }
+
     /// <summary>State data attached to a hotkey.</summary>
-    [Obsolete("Use the 'Disabled' and 'PreventDefault' properties of HotKeyOptions directly instead."), EditorBrowsable(EditorBrowsableState.Never)]
+    [Obsolete("Use the 'Disabled', 'PreventDefault', and 'StopPropagation' properties of HotKeyOptions directly instead."), EditorBrowsable(EditorBrowsableState.Never)]
     public HotKeyEntryState State { get; set; } = new HotKeyEntryState();
 }

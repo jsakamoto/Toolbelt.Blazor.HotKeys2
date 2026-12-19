@@ -32,13 +32,19 @@ public partial class HotKeysContext : IDisposable, IAsyncDisposable
 
     private bool _Disposed = false;
 
+    private readonly ElementReference? _ScopeElement;
+
     /// <summary>
     /// Initialize a new instance of the HotKeysContext class.
     /// </summary>
-    internal HotKeysContext(IJSRuntime jsRuntime, ILogger logger)
+    /// <param name="jsRuntime">The JavaScript runtime.</param>
+    /// <param name="logger">The logger.</param>
+    /// <param name="scopeElement">The element that the hotkeys work in. If it is null, the hotkeys work in the whole document.</param>
+    internal HotKeysContext(IJSRuntime jsRuntime, ILogger logger, ElementReference? scopeElement = null)
     {
         this._JSRuntime = jsRuntime;
         this._Logger = logger;
+        this._ScopeElement = scopeElement;
         this._JSContextTask = this.CreateJSContextAsync();
     }
 
@@ -47,7 +53,7 @@ public partial class HotKeysContext : IDisposable, IAsyncDisposable
         return await this._Syncer.InvokeAsync(async () =>
         {
             await using var module = await this._JSRuntime.ImportScriptAsync(this._Logger);
-            return await module.InvokeAsync<IJSObjectReference>("createContext");
+            return await module.InvokeAsync<IJSObjectReference>("createContext", this._ScopeElement);
         });
     }
 

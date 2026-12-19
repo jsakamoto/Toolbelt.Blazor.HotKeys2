@@ -51,9 +51,9 @@ class HotkeyEntry {
 
 // Static Functions
 
-const addKeyDownEventListener = (listener: (ev: KeyboardEvent) => void) => doc.addEventListener(keydown, listener);
+const addKeyDownEventListener = (target: EventTarget, listener: (ev: KeyboardEvent) => void) => target.addEventListener(keydown, listener as EventListener);
 
-const removeKeyDownEventListener = (listener: (ev: KeyboardEvent) => void) => doc.removeEventListener(keydown, listener);
+const removeKeyDownEventListener = (target: EventTarget, listener: (ev: KeyboardEvent) => void) => target.removeEventListener(keydown, listener as EventListener);
 
 const convertToKeyName = (ev: KeyboardEvent): string => {
     const convertToKeyNameMap: { [key: string]: string } = {
@@ -65,18 +65,19 @@ const convertToKeyName = (ev: KeyboardEvent): string => {
 
 const startsWith = (str: string, prefix: string): boolean => str.startsWith(prefix);
 
-const isExcludeTarget = (entry: HotkeyEntry, targetElement: HTMLElement, tagName: string, type: string | null): boolean => {
+const isExcludeTarget = (entry: HotkeyEntry, targetElement: HTMLElement, tagName: string, type: string | null, ignoreExcludeFlags: boolean): boolean => {
 
-    if ((entry.exclude & Exclude.InputText) !== 0) {
+    const exclude = ignoreExcludeFlags ? Exclude.None : entry.exclude;
+    if ((exclude & Exclude.InputText) !== 0) {
         if (tagName === InputTageName && NonTextInputTypes.every(t => t !== type)) return true;
     }
-    if ((entry.exclude & Exclude.InputNonText) !== 0) {
+    if ((exclude & Exclude.InputNonText) !== 0) {
         if (tagName === InputTageName && NonTextInputTypes.some(t => t === type)) return true;
     }
-    if ((entry.exclude & Exclude.TextArea) !== 0) {
+    if ((exclude & Exclude.TextArea) !== 0) {
         if (tagName === "TEXTAREA") return true;
     }
-    if ((entry.exclude & Exclude.ContentEditable) !== 0) {
+    if ((exclude & Exclude.ContentEditable) !== 0) {
         if (targetElement.isContentEditable) return true;
     }
 
@@ -86,8 +87,9 @@ const isExcludeTarget = (entry: HotkeyEntry, targetElement: HTMLElement, tagName
 }
 
 type KeyEventTarget = [HTMLElement, string, string | null];
-type KeyEventHandler = (modifiers: ModCodes, key: string, code: string, targets: KeyEventTarget[]) => boolean;
-type HotKeyEntryState = { disabled: boolean, preventDefault: boolean };
+type KeyEventResult = { preventDefault: boolean, stopPropagation: boolean };
+type KeyEventHandler = (modifiers: ModCodes, key: string, code: string, targets: KeyEventTarget[]) => KeyEventResult;
+type HotKeyEntryState = { disabled: boolean, preventDefault: boolean, stopPropagation: boolean };
 
 const createKeydownHandler = (callback: KeyEventHandler) => {
     return (ev: KeyboardEvent) => {
@@ -112,17 +114,24 @@ const createKeydownHandler = (callback: KeyEventHandler) => {
             .filter(e => e)
             .map<KeyEventTarget>(e => [e!, e!.tagName, e!.getAttribute('type')]);
 
-        const preventDefault = callback(modifiers, key, code, targets);
-        if (preventDefault) ev.preventDefault();
+        const result = callback(modifiers, key, code, targets);
+        if (result.preventDefault) ev.preventDefault();
+        if (result.stopPropagation) ev.stopPropagation();
     }
 }
 
-export const createContext = () => {
+export const createContext = (scopeElement?: HTMLElement | null) => {
     let idSeq: number = 0;
     const hotKeyEntries = new Map<number, HotkeyEntry>();
+    const eventTarget: EventTarget = scopeElement || doc;
 
     const onKeyDown: KeyEventHandler = (modifiers, key, code, targets) => {
         let preventDefault = false;
+        let stopPropagation = false;
+
+        // The Exclude flags don't apply to the scope element itself, because it is often a textarea or an input.
+        // (For a shadow host, "event.target" is the host itself, so its inner elements are also treated as the scope element.)
+        const ignoreExcludeFlags = targets[0][0] === scopeElement;
 
         hotKeyEntries.forEach(entry => {
 
@@ -141,19 +150,20 @@ export const createContext = () => {
                 if (startsWith(keyEntry, "Meta")) entryModKeys |= ModCodes.Meta;
                 if (eventModkeys !== entryModKeys) return;
 
-                if (targets.some(([targetElement, tagName, type]) => isExcludeTarget(entry, targetElement, tagName, type))) return;
+                if (targets.some(([targetElement, tagName, type]) => isExcludeTarget(entry, targetElement, tagName, type, ignoreExcludeFlags))) return;
 
                 preventDefault = preventDefault || entry.state.preventDefault;
+                stopPropagation = stopPropagation || entry.state.stopPropagation;
                 entry.action();
             }
         });
 
-        return preventDefault;
+        return { preventDefault, stopPropagation };
     }
 
     const keydownHandler = createKeydownHandler(onKeyDown);
 
-    addKeyDownEventListener(keydownHandler);
+    addKeyDownEventListener(eventTarget, keydownHandler);
 
     return {
         register: (dotNetObj: any, mode: HotKeyMode, modifiers: ModCodes, keyEntry: string, exclude: Exclude, excludeSelector: string, initialState: HotKeyEntryState): number => {
@@ -174,7 +184,7 @@ export const createContext = () => {
             hotKeyEntries.delete(id);
         },
 
-        dispose: (): void => { removeKeyDownEventListener(keydownHandler); }
+        dispose: (): void => { removeKeyDownEventListener(eventTarget, keydownHandler); }
     };
 }
 
@@ -183,18 +193,19 @@ export const handleKeyEvent = (hotKeysWrapper: any, isWasm: boolean) => {
     const onKeyDown: KeyEventHandler = (modifiers, key, code, targets: KeyEventTarget[]) => {
         const [, tagName, type] = targets[0];
         if (isWasm) {
-            return hotKeysWrapper.invokeMethod(OnKeyDownMethodName, modifiers, tagName, type, key, code);
+            const preventDefault: boolean = hotKeysWrapper.invokeMethod(OnKeyDownMethodName, modifiers, tagName, type, key, code);
+            return { preventDefault, stopPropagation: false };
         } else {
             hotKeysWrapper.invokeMethodAsync(OnKeyDownMethodName, modifiers, tagName, type, key, code);
-            return false;
+            return { preventDefault: false, stopPropagation: false };
         }
     }
 
     const keydownHandler = createKeydownHandler(onKeyDown);
 
-    addKeyDownEventListener(keydownHandler);
+    addKeyDownEventListener(doc, keydownHandler);
 
     return {
-        dispose: () => { removeKeyDownEventListener(keydownHandler); }
+        dispose: () => { removeKeyDownEventListener(doc, keydownHandler); }
     };
 }

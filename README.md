@@ -217,6 +217,46 @@ hotKeyCtrlA.State.PreventDefault = true;
 hotKeyCtrlS.State.Disabled = false;
 ```
 
+### How to make hotkeys work only in a specific element
+
+If you pass an `ElementReference` to the `CreateContext()` method, the hotkeys of that context work only when the keyboard event happens in that element or its descendant elements. This is useful for keyboard shortcuts of a specific element, such as sending a message with "Ctrl + Enter" in a chat input box.
+
+```razor
+<textarea @ref="_messageInput" @bind="_message"></textarea>
+
+@code {
+  private ElementReference _messageInput;
+
+  private HotKeysContext? _hotKeysContext;
+
+  protected override void OnAfterRender(bool firstRender)
+  {
+    if (firstRender)
+    {
+      // 👇 Pass the ElementReference to the CreateContext() method.
+      _hotKeysContext = this.HotKeys.CreateContext(_messageInput)
+        .Add(ModCode.Ctrl, Code.Enter, SendMessage);
+    }
+  }
+  ...
+}
+```
+
+Please keep the following points in mind.
+
+- An `ElementReference` is available only after the element has been rendered. So call the `CreateContext()` method in the `OnAfterRender()` or `OnAfterRenderAsync()` method. If you pass an `ElementReference` that is not captured yet, the method throws an `ArgumentException`.
+- The `Exclude` flags of the options are not applied to the element you passed. That is why the code above works in the `<textarea>` element, even though the default `Exclude` flags include `Exclude.TextArea`. The `Exclude` flags are still applied to its descendant elements. The `ExcludeSelector` is applied to all elements, including the element you passed.
+- If Blazor re-creates the element, for example because of an `@if` block or the `@key` directive, the context keeps watching the old element. In that case, dispose of the context and create a new one.
+- After the hotkey is triggered, the keyboard event still bubbles up to the document. So the hotkeys of the other contexts, which are created by `CreateContext()` without arguments, may also be triggered. To prevent this, set the `StopPropagation` property of the options to `true`.
+
+```csharp
+_hotKeysContext = this.HotKeys.CreateContext(_messageInput)
+  // 👇 Stop the propagation of the keyboard event when this hotkey is triggered.
+  .Add(ModCode.Ctrl, Code.Enter, SendMessage, new() { StopPropagation = true });
+```
+
+The `StopPropagation` property stops the propagation of the keyboard event only when the hotkey is triggered. Note that it also stops the `@onkeydown` event handlers of Blazor for that key, because Blazor receives those events on the document. Like the `PreventDefault` property, you can change it later through the `State` property of the `HotKeyEntry` object.
+
 ### Hotkeys during IME composition
 
 While the user is composing text with an IME (Input Method Editor), for example to type Japanese or Chinese, no hotkey is invoked, and the `KeyDown` event of the `HotKeys` service is not raised either. So pressing the Enter key to confirm an IME conversion does not trigger the hotkey of the Enter key.

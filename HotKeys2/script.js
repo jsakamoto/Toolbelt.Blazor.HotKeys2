@@ -17,8 +17,8 @@ class HotkeyEntry {
         this.dotNetObj.invokeMethodAsync('InvokeAction');
     }
 }
-const addKeyDownEventListener = (listener) => doc.addEventListener(keydown, listener);
-const removeKeyDownEventListener = (listener) => doc.removeEventListener(keydown, listener);
+const addKeyDownEventListener = (target, listener) => target.addEventListener(keydown, listener);
+const removeKeyDownEventListener = (target, listener) => target.removeEventListener(keydown, listener);
 const convertToKeyName = (ev) => {
     const convertToKeyNameMap = {
         "OS": "Meta",
@@ -27,20 +27,21 @@ const convertToKeyName = (ev) => {
     return convertToKeyNameMap[ev.key] || ev.key;
 };
 const startsWith = (str, prefix) => str.startsWith(prefix);
-const isExcludeTarget = (entry, targetElement, tagName, type) => {
-    if ((entry.exclude & 1) !== 0) {
+const isExcludeTarget = (entry, targetElement, tagName, type, ignoreExcludeFlags) => {
+    const exclude = ignoreExcludeFlags ? 0 : entry.exclude;
+    if ((exclude & 1) !== 0) {
         if (tagName === InputTageName && NonTextInputTypes.every(t => t !== type))
             return true;
     }
-    if ((entry.exclude & 2) !== 0) {
+    if ((exclude & 2) !== 0) {
         if (tagName === InputTageName && NonTextInputTypes.some(t => t === type))
             return true;
     }
-    if ((entry.exclude & 4) !== 0) {
+    if ((exclude & 4) !== 0) {
         if (tagName === "TEXTAREA")
             return true;
     }
-    if ((entry.exclude & 8) !== 0) {
+    if ((exclude & 8) !== 0) {
         if (targetElement.isContentEditable)
             return true;
     }
@@ -65,16 +66,21 @@ const createKeydownHandler = (callback) => {
         const targets = [ev.target, ev.composedPath()[0]]
             .filter(e => e)
             .map(e => [e, e.tagName, e.getAttribute('type')]);
-        const preventDefault = callback(modifiers, key, code, targets);
-        if (preventDefault)
+        const result = callback(modifiers, key, code, targets);
+        if (result.preventDefault)
             ev.preventDefault();
+        if (result.stopPropagation)
+            ev.stopPropagation();
     };
 };
-export const createContext = () => {
+export const createContext = (scopeElement) => {
     let idSeq = 0;
     const hotKeyEntries = new Map();
+    const eventTarget = scopeElement || doc;
     const onKeyDown = (modifiers, key, code, targets) => {
         let preventDefault = false;
+        let stopPropagation = false;
+        const ignoreExcludeFlags = targets[0][0] === scopeElement;
         hotKeyEntries.forEach(entry => {
             if (!entry.state.disabled) {
                 const byCode = entry.mode === 1;
@@ -94,16 +100,17 @@ export const createContext = () => {
                     entryModKeys |= 8;
                 if (eventModkeys !== entryModKeys)
                     return;
-                if (targets.some(([targetElement, tagName, type]) => isExcludeTarget(entry, targetElement, tagName, type)))
+                if (targets.some(([targetElement, tagName, type]) => isExcludeTarget(entry, targetElement, tagName, type, ignoreExcludeFlags)))
                     return;
                 preventDefault = preventDefault || entry.state.preventDefault;
+                stopPropagation = stopPropagation || entry.state.stopPropagation;
                 entry.action();
             }
         });
-        return preventDefault;
+        return { preventDefault, stopPropagation };
     };
     const keydownHandler = createKeydownHandler(onKeyDown);
-    addKeyDownEventListener(keydownHandler);
+    addKeyDownEventListener(eventTarget, keydownHandler);
     return {
         register: (dotNetObj, mode, modifiers, keyEntry, exclude, excludeSelector, initialState) => {
             const id = idSeq++;
@@ -122,23 +129,24 @@ export const createContext = () => {
                 return;
             hotKeyEntries.delete(id);
         },
-        dispose: () => { removeKeyDownEventListener(keydownHandler); }
+        dispose: () => { removeKeyDownEventListener(eventTarget, keydownHandler); }
     };
 };
 export const handleKeyEvent = (hotKeysWrapper, isWasm) => {
     const onKeyDown = (modifiers, key, code, targets) => {
         const [, tagName, type] = targets[0];
         if (isWasm) {
-            return hotKeysWrapper.invokeMethod(OnKeyDownMethodName, modifiers, tagName, type, key, code);
+            const preventDefault = hotKeysWrapper.invokeMethod(OnKeyDownMethodName, modifiers, tagName, type, key, code);
+            return { preventDefault, stopPropagation: false };
         }
         else {
             hotKeysWrapper.invokeMethodAsync(OnKeyDownMethodName, modifiers, tagName, type, key, code);
-            return false;
+            return { preventDefault: false, stopPropagation: false };
         }
     };
     const keydownHandler = createKeydownHandler(onKeyDown);
-    addKeyDownEventListener(keydownHandler);
+    addKeyDownEventListener(doc, keydownHandler);
     return {
-        dispose: () => { removeKeyDownEventListener(keydownHandler); }
+        dispose: () => { removeKeyDownEventListener(doc, keydownHandler); }
     };
 };
