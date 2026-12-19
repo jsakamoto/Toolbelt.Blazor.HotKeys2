@@ -849,11 +849,14 @@ public partial class HotKeysContext : IDisposable, IAsyncDisposable
         {
             if (this._Disposed) return false;
 
-            var context = await this._JSContextTask;
+            // A failure to create the JS context must not stop the cleanup on the .NET side.
+            await JS.InvokeSafeAsync(() => new ValueTask(this._JSContextTask), this._Logger);
+            var context = this._JSContextTask.IsCompletedSuccessfully ? this._JSContextTask.Result : null;
             this._Disposed = true;
             foreach (var entry in this._Keys)
             {
-                await this.UnregisterAsync(entry);
+                if (context is null) entry.Dispose();
+                else await this.UnregisterAsync(entry);
                 entry._NotifyStateChanged = null;
             }
             lock (this._Keys) this._Keys.Clear();
