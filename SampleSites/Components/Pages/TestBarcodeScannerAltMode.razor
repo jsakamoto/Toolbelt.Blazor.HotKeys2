@@ -9,21 +9,21 @@
         <label for="scanPrefix" class="col-sm-3 col-form-label">Prefix ASCII Code decimal</label>
         <input type="text" class="col-sm-9"
                value=@_prefix
-               @onchange="@((ChangeEventArgs __e) => { _prefix = Convert.ToInt16(__e.Value); ClearInputs(); })"
+               @onchange="@((ChangeEventArgs __e) => { this.SetPrefix(__e.Value); })"
                id="scanPrefix">
     </div>
     <div class="form-group row">
         <label for="scanSuffix" class="col-sm-3 col-form-label">Suffix ASCII Code decimal</label>
         <input type="text" class="col-sm-9"
                value=@_suffix
-               @onchange="@((ChangeEventArgs __e) => { _suffix = Convert.ToInt16(__e.Value); ClearInputs(); })"
+               @onchange="@((ChangeEventArgs __e) => { this.SetSuffix(__e.Value); })"
                id="scanSuffix">
     </div>
     <div class="form-group row">
         <label for="maxLengthNumpads" class="col-sm-3 col-form-label">Length numpads</label>
         <input type="text" class="col-sm-9"
                value=@_maxLengthNum
-               @onchange="@((ChangeEventArgs __e) => { _maxLengthNum = Convert.ToInt16(__e.Value); ClearInputs(); })"
+               @onchange="@((ChangeEventArgs __e) => { this.SetMaxLengthNum(__e.Value); })"
                id="maxLengthNumpads">
     </div>
 </form>
@@ -72,9 +72,10 @@ else
         Console.WriteLine($"[BarcodeScanner_OnKeyDown] HotKeyDownEventArgs:{e.Modifiers}, nativecode:{e.Code}, key:{e.Key}");
         if (e.Modifiers == ModCode.Alt)
         {
-            e.PreventDefault = true;
             if (e.Code.StartsWith("Numpad") && _currentNumpads.Length <= _maxLengthNum)
             {
+                // Setting PreventDefault throws on Blazor Server.
+                if (e.IsWasm) e.PreventDefault = true;
                 _currentNumpads += e.Code.Replace("Numpad", string.Empty);
                 if (_currentNumpads.Length == _maxLengthNum)
                 {
@@ -108,6 +109,24 @@ else
                 }
             }
         }
+    }
+
+    private void SetPrefix(object? value)
+    {
+        if (int.TryParse(value?.ToString(), out var n)) _prefix = n;
+        this.ClearInputs();
+    }
+
+    private void SetSuffix(object? value)
+    {
+        if (int.TryParse(value?.ToString(), out var n)) _suffix = n;
+        this.ClearInputs();
+    }
+
+    private void SetMaxLengthNum(object? value)
+    {
+        if (int.TryParse(value?.ToString(), out var n)) _maxLengthNum = n;
+        this.ClearInputs();
     }
 
     void ClearInputs()
