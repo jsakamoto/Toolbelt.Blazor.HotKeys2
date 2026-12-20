@@ -8,7 +8,7 @@
     <WarningsAsErrors>nullable</WarningsAsErrors>
     <TransformOnBuild>true</TransformOnBuild>
     <DocumentationFile>bin\$(Configuration)\$(TargetFramework)\$(MSBuildProjectName).xml</DocumentationFile>
-    <NoWarn>$(NoWarn);1591;NU1902;BL0016</NoWarn>
+    <NoWarn>$(NoWarn);1591;NU1902;NU1903;BL0016</NoWarn>
     <GeneratePackageOnBuild Condition=" '$(Configuration)' == 'Release' ">true</GeneratePackageOnBuild>
     <IsTrimmable>true</IsTrimmable>
   </PropertyGroup>
