@@ -1,3 +1,14 @@
+v.6.3.0
+- Feature: Added a CreateContext() overload that takes an ElementReference. The hotkeys of that context work only in the element and its descendant elements.
+- Feature: Added the StopPropagation option to HotKeyOptions, which stops the keyboard event from bubbling up when the hotkey is invoked.
+- Update: Added support for .NET 11.
+- Fix: Keys typed during IME composition no longer invoke hotkeys.
+- Fix: Resolved an issue where changing Disabled, PreventDefault, or StopPropagation had no effect on some hotkeys when the same HotKeyOptions object was passed to more than one Add() call.
+- Fix: Resolved an error that occurred when disposing a HotKeysContext whose initialization had failed.
+- Fix: Silenced a harmless error that was logged when a Blazor Server circuit disconnected while the script was loading on .NET 10 or later.
+- Fix: Resolved an issue where Exclude.InputNonText did not work for input elements whose type attribute was written in upper case.
+- Improve: Made disposing a HotKeysContext faster on Blazor Server.
+
 v.6.2.1
 - Fix: Silenced harmless TaskCanceledException and OperationCanceledException that were logged as errors when a Blazor Server circuit disconnected during JS interop (PR #38 contributed by @lboyarsky).
 
