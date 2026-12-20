@@ -184,7 +184,10 @@ export const createContext = (scopeElement?: HTMLElement | null) => {
             hotKeyEntries.delete(id);
         },
 
-        dispose: (): void => { removeKeyDownEventListener(eventTarget, keydownHandler); }
+        dispose: (): void => {
+            removeKeyDownEventListener(eventTarget, keydownHandler);
+            hotKeyEntries.clear();
+        }
     };
 }
 

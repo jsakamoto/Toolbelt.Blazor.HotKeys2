@@ -853,19 +853,23 @@ public partial class HotKeysContext : IDisposable, IAsyncDisposable
             await JS.InvokeSafeAsync(() => new ValueTask(this._JSContextTask), this._Logger);
             var context = this._JSContextTask.IsCompletedSuccessfully ? this._JSContextTask.Result : null;
             this._Disposed = true;
+
+            // Stop JS first, so that no keydown reaches an entry that is being disposed. Its "dispose" also discards the entries.
+            if (context is not null)
+            {
+                await JS.InvokeSafeAsync(async () =>
+                {
+                    await context.InvokeVoidAsync("dispose");
+                    await context.DisposeAsync();
+                }, this._Logger);
+            }
+
             foreach (var entry in this._Keys)
             {
-                if (context is null) entry.Dispose();
-                else await this.UnregisterAsync(entry);
                 entry._NotifyStateChanged = null;
+                entry.Dispose();
             }
             lock (this._Keys) this._Keys.Clear();
-            if (context is null) return true;
-            await JS.InvokeSafeAsync(async () =>
-            {
-                await context.InvokeVoidAsync("dispose");
-                await context.DisposeAsync();
-            }, this._Logger);
             return true;
         });
     }
