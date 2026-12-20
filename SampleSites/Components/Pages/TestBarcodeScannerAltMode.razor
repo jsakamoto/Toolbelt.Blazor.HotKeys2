@@ -8,6 +8,7 @@
     <div class="form-group row">
         <label for="scanPrefix" class="col-sm-3 col-form-label">Prefix ASCII Code decimal</label>
         <input type="text" class="col-sm-9"
+               @key=_prefixKey
                value=@_prefix
                @onchange="@((ChangeEventArgs __e) => { this.SetPrefix(__e.Value); })"
                id="scanPrefix">
@@ -15,6 +16,7 @@
     <div class="form-group row">
         <label for="scanSuffix" class="col-sm-3 col-form-label">Suffix ASCII Code decimal</label>
         <input type="text" class="col-sm-9"
+               @key=_suffixKey
                value=@_suffix
                @onchange="@((ChangeEventArgs __e) => { this.SetSuffix(__e.Value); })"
                id="scanSuffix">
@@ -22,6 +24,7 @@
     <div class="form-group row">
         <label for="maxLengthNumpads" class="col-sm-3 col-form-label">Length numpads</label>
         <input type="text" class="col-sm-9"
+               @key=_maxLengthNumKey
                value=@_maxLengthNum
                @onchange="@((ChangeEventArgs __e) => { this.SetMaxLengthNum(__e.Value); })"
                id="maxLengthNumpads">
@@ -54,6 +57,11 @@ else
 
     private int _prefix = 126;  // ~ tilde
     private int _suffix = 13;   // CR Enter
+
+    // Incrementing a key re-creates its input so that it shows the current value again.
+    private int _prefixKey;
+    private int _suffixKey;
+    private int _maxLengthNumKey;
 
     private string _scannedCode = "";
     private string _scannedNumpads = "";
@@ -113,19 +121,19 @@ else
 
     private void SetPrefix(object? value)
     {
-        if (int.TryParse(value?.ToString(), out var n)) _prefix = n;
+        if (int.TryParse(value?.ToString(), out var n)) _prefix = n; else this._prefixKey++;
         this.ClearInputs();
     }
 
     private void SetSuffix(object? value)
     {
-        if (int.TryParse(value?.ToString(), out var n)) _suffix = n;
+        if (int.TryParse(value?.ToString(), out var n)) _suffix = n; else this._suffixKey++;
         this.ClearInputs();
     }
 
     private void SetMaxLengthNum(object? value)
     {
-        if (int.TryParse(value?.ToString(), out var n)) _maxLengthNum = n;
+        if (int.TryParse(value?.ToString(), out var n)) _maxLengthNum = n; else this._maxLengthNumKey++;
         this.ClearInputs();
     }
 
