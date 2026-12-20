@@ -72,9 +72,10 @@ else
         Console.WriteLine($"[BarcodeScanner_OnKeyDown] HotKeyDownEventArgs:{e.Modifiers}, nativecode:{e.Code}, key:{e.Key}");
         if (e.Modifiers == ModCode.Alt)
         {
-            e.PreventDefault = true;
             if (e.Code.StartsWith("Numpad") && _currentNumpads.Length <= _maxLengthNum)
             {
+                // Setting PreventDefault throws on Blazor Server.
+                if (e.IsWasm) e.PreventDefault = true;
                 _currentNumpads += e.Code.Replace("Numpad", string.Empty);
                 if (_currentNumpads.Length == _maxLengthNum)
                 {
