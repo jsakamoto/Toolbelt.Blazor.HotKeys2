@@ -129,7 +129,10 @@ export const createContext = (scopeElement) => {
                 return;
             hotKeyEntries.delete(id);
         },
-        dispose: () => { removeKeyDownEventListener(eventTarget, keydownHandler); }
+        dispose: () => {
+            removeKeyDownEventListener(eventTarget, keydownHandler);
+            hotKeyEntries.clear();
+        }
     };
 };
 export const handleKeyEvent = (hotKeysWrapper, isWasm) => {

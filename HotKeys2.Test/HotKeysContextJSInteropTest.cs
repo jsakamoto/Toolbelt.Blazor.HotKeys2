@@ -172,25 +172,22 @@ public class HotKeysContextJSInteropTest
     }
 
     [Test]
-    public async Task DisposeAsync_UnregistersEveryEntryThenDisposesContext_Test()
+    public async Task DisposeAsync_DisposesContextWithoutUnregisteringEachEntry_Test()
     {
         // Given
         var js = new FakeJSRuntime();
         var context = new HotKeysContext(js, new RecordingLogger());
         context.Add(Key.F1, () => { }).Add(Key.F2, () => { }).Add(Code.A, () => { });
         await WaitForRegistrationsAsync(js, 3);
-        var ids = context.HotKeyEntries.Select(e => e.Id).OrderBy(id => id).ToArray();
+        var entries = context.HotKeyEntries.ToArray();
 
         // When
         await context.DisposeAsync();
 
         // Then
-        var calls = js.Log.ContextCalls.Select(c => c.Identifier).ToArray();
-        calls.Skip(3).Take(3).Is("unregister", "unregister", "unregister");
-        calls.Last().Is("dispose");
-        calls.Length.Is(7);
-        js.Log.CallsOf(FakeJSLog.Context, "unregister").Select(c => (int)c.Args[0]!).OrderBy(id => id).ToArray().Is(ids);
+        js.Log.ContextCalls.Select(c => c.Identifier).ToArray().Is("register", "register", "register", "dispose");
         js.Context.DisposeCount.Is(1);
+        entries.All(e => e.Id == -1).IsTrue();
         context.HotKeyEntries.Any().IsFalse();
     }
 
